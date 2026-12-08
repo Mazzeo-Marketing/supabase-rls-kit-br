@@ -1,0 +1,11 @@
+{
+  "name": "supabase-rls-kit-br",
+  "version": "1.0.0",
+  "description": "Kit SQL multi-tenant com RLS (org_id + RBAC), auditoria de tabelas abertas, views security_invoker e testes em PostgreSQL 16.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "validar": "node scripts/validar-sql.mjs",
+    "validar:links": "node scripts/validar-sql.mjs --check-urls"
+  }
+}

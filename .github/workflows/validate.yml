@@ -1,0 +1,33 @@
+name: Validar SQL e Testes RLS PostgreSQL 16
+
+on:
+  workflow_dispatch:
+
+jobs:
+  validar-e-testar-pg16:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: rls_test_password
+          POSTGRES_DB: rls_kit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Lint estático de SQL e segurança
+        run: node scripts/validar-sql.mjs --check-urls
+      - name: Executar suíte de isolamento multi-tenant no PostgreSQL 16
+        env:
+          DATABASE_URL: postgres://postgres:rls_test_password@127.0.0.1:5432/rls_kit_test
+        run: bash scripts/rodar-testes-pg16.sh
