@@ -1,0 +1,24 @@
+# CI no pool próprio (mazy-ci). Formato: mazzeo-toolkit/infra-oci/docs/MAZY_CI.md
+
+[[job]]
+name = "validar"
+ram_mb = 2048
+cpus = 2
+timeout_min = 15
+run = """
+set -euo pipefail
+node scripts/validar-sql.mjs --check-urls
+
+# PostgreSQL 16 descartável; a suíte roda dentro do contêiner, que já traz o psql.
+pg="mp_${MAZY_JOB_ID:-ci$$}_pg"
+docker run -d --rm --name "$pg" --label "mazy.job_id=${MAZY_JOB_ID:-ci}" \\
+  -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=rls_test_password -e POSTGRES_DB=rls_kit_test \\
+  -v "$PWD":/repo:ro -w /repo postgres:16-alpine >/dev/null
+trap 'docker rm -f "$pg" >/dev/null 2>&1 || true' EXIT
+for _ in $(seq 1 60); do
+  docker exec "$pg" pg_isready -q -h 127.0.0.1 -U postgres -d rls_kit_test && break
+  sleep 1
+done
+docker exec -e DATABASE_URL=postgres://postgres:rls_test_password@127.0.0.1:5432/rls_kit_test \\
+  "$pg" bash scripts/rodar-testes-pg16.sh
+"""
